@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma de Estudos — Concurso</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 2rem 1rem; }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 0.5rem; color: #1a1a1a; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  /* Auth bar */
+  #auth-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; padding: 10px 14px; background: #fff; border: 0.5px solid #ddd; border-radius: 8px; flex-wrap: wrap; }
+  #auth-bar .auth-label { font-size: 13px; color: #888; flex: 1; min-width: 160px; }
+  #auth-bar .auth-user { font-size: 13px; color: #1a1a1a; font-weight: 500; }
+  #sync-status { font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  #sync-status.idle { background: #ebebea; color: #888; }
+  #sync-status.syncing { background: #E6F1FB; color: #185FA5; }
+  #sync-status.saved { background: #EAF3DE; color: #3B6D11; }
+  #sync-status.error { background: #FCEBEB; color: #A32D2D; }
+  .btn-auth { font-size: 13px; padding: 5px 14px; border-radius: 8px; border: 0.5px solid #bbb; background: #fff; color: #1a1a1a; cursor: pointer; }
+  .btn-auth:hover { background: #f0f0ee; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .stat-card { background: #ebebea; border-radius: 8px; padding: 10px 14px; }
+  .stat-label { font-size: 12px; color: #888; margin-bottom: 2px; }
+  .stat-value { font-size: 20px; font-weight: 500; color: #1a1a1a; }
+  .stat-value span { font-size: 13px; color: #888; font-weight: 400; }
+
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-label { font-size: 12px; color: #888; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .progress-track { height: 6px; background: #ddd; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #534AB7; border-radius: 3px; transition: width 0.25s; }
+
+  details { margin-bottom: 1.5rem; }
+  summary { font-size: 13px; color: #555; cursor: pointer; user-select: none; padding: 5px 0; }
+  summary:hover { color: #1a1a1a; }
+
+  .topic-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  .topic-table th { text-align: left; color: #888; font-weight: 500; padding: 4px 8px; border-bottom: 0.5px solid #ddd; }
+  .topic-table td { padding: 5px 8px; border-bottom: 0.5px solid #ebebea; vertical-align: middle; }
+  .topic-table tr:last-child td { border-bottom: none; }
+  .topic-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; border: 0.5px solid transparent; }
+  .mini-bar { height: 4px; background: #e0e0e0; border-radius: 2px; min-width: 80px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 2px; transition: width 0.25s; }
+  .done-tag { font-size: 11px; color: #3B6D11; background: #EAF3DE; padding: 2px 7px; border-radius: 4px; display: none; }
+  .done-tag.show { display: inline-block; }
+
+  .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .controls label { font-size: 13px; color: #666; }
+  .controls select { font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 0.5px solid #bbb; background: #fff; color: #1a1a1a; cursor: pointer; }
+
+  .week-block { margin-bottom: 2rem; }
+  .week-title { font-size: 14px; font-weight: 500; color: #666; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .week-sub { font-size: 12px; color: #aaa; font-weight: 400; }
+  .grid { display: grid; grid-template-columns: 60px repeat(4, 1fr); gap: 4px; }
+  .grid-header { font-size: 12px; color: #888; text-align: center; padding: 4px 0; font-weight: 500; }
+  .day-label { font-size: 12px; color: #888; display: flex; align-items: center; padding-right: 8px; font-weight: 500; }
+
+  .aula-cell {
+    border-radius: 6px; padding: 4px 5px; font-size: 12px; font-weight: 500;
+    text-align: center; min-height: 50px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; line-height: 1.25;
+    border: 0.5px solid transparent; cursor: pointer; user-select: none;
+    transition: opacity 0.15s, filter 0.15s; position: relative;
+  }
+  .aula-cell .t-num { font-size: 10px; opacity: 0.7; }
+  .aula-cell .cb { margin-top: 4px; width: 13px; height: 13px; cursor: pointer; accent-color: #534AB7; }
+  .aula-cell.checked { opacity: 0.38; filter: grayscale(50%); }
+  .aula-cell.checked::after { content: '✓'; position: absolute; top: 3px; right: 5px; font-size: 10px; font-weight: 700; opacity: 0.55; }
+
+  .empty-cell { border-radius: 6px; min-height: 50px; background: #ebebea; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #bbb; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.5rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cronograma de Estudos — Concurso</h1>
+
+  <!-- Auth / sync bar -->
+  <div id="auth-bar">
+    <span class="auth-label" id="auth-label">Conecte ao Google Drive para salvar seu progresso em qualquer dispositivo.</span>
+    <span id="sync-status" class="sync-status idle">–</span>
+    <button class="btn-auth" id="btn-login" onclick="startLogin()">Entrar com Google</button>
+    <button class="btn-auth" id="btn-logout" onclick="doLogout()" style="display:none">Sair</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="stat-label">Aulas assistidas</div><div class="stat-value" id="st-done">0 <span>/ 174</span></div></div>
+    <div class="stat-card"><div class="stat-label">Aulas restantes</div><div class="stat-value" id="st-rest">174</div></div>
+    <div class="stat-card"><div class="stat-label">Progresso geral</div><div class="stat-value" id="st-pct">0<span>%</span></div></div>
+    <div class="stat-card"><div class="stat-label">Semanas totais</div><div class="stat-value">9</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label"><span>Progresso total</span><span id="prog-lbl">0 / 174</span></div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <details open>
+    <summary>▸ Progresso por tópico</summary>
+    <table class="topic-table">
+      <thead><tr>
+        <th>Tópico</th><th>Assistidas</th><th>Restantes</th><th style="min-width:90px">Progresso</th><th></th>
+      </tr></thead>
+      <tbody id="topic-tbody"></tbody>
+    </table>
+  </details>
+
+  <div class="controls">
+    <label>Semana:</label>
+    <select id="week-select"></select>
+    <label style="margin-left:12px;">Ver:</label>
+    <select id="view-mode">
+      <option value="week">Semana selecionada</option>
+      <option value="all">Todas as semanas</option>
+    </select>
+  </div>
+
+  <div id="calendar-container"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<script>
+// ─── Schedule data ───────────────────────────────────────────────
+const topics = [
+  {id:1,aulas:6},{id:2,aulas:14},{id:3,aulas:9},{id:4,aulas:3},
+  {id:5,aulas:29},{id:6,aulas:65},{id:7,aulas:16},{id:8,aulas:2},
+  {id:9,aulas:22},{id:10,aulas:8}
+];
+const TOTAL=174, NUM_WEEKS=9;
+const colors=[
+  {bg:'#EEEDFE',border:'#534AB7',text:'#3C3489',bar:'#534AB7'},
+  {bg:'#E1F5EE',border:'#0F6E56',text:'#085041',bar:'#0F6E56'},
+  {bg:'#FAECE7',border:'#993C1D',text:'#712B13',bar:'#993C1D'},
+  {bg:'#FBEAF0',border:'#993556',text:'#72243E',bar:'#993556'},
+  {bg:'#E6F1FB',border:'#185FA5',text:'#0C447C',bar:'#185FA5'},
+  {bg:'#EAF3DE',border:'#3B6D11',text:'#27500A',bar:'#3B6D11'},
+  {bg:'#FAEEDA',border:'#854F0B',text:'#633806',bar:'#854F0B'},
+  {bg:'#FCEBEB',border:'#A32D2D',text:'#791F1F',bar:'#A32D2D'},
+  {bg:'#D3D1C7',border:'#5F5E5A',text:'#2C2C2A',bar:'#5F5E5A'},
+  {bg:'#9FE1CB',border:'#0F6E56',text:'#04342C',bar:'#1D9E75'},
+];
+
+function buildSchedule(){
+  const wtc=Array.from({length:NUM_WEEKS},()=>new Array(10).fill(0));
+  topics.forEach((t,i)=>{
+    Array.from({length:NUM_WEEKS},(_,w)=>
+      Math.floor(t.aulas*(w+1)/NUM_WEEKS)-Math.floor(t.aulas*w/NUM_WEEKS)
+    ).forEach((cnt,w)=>{wtc[w][i]=cnt;});
+  });
+  return Array.from({length:NUM_WEEKS},(_,w)=>{
+    const pool=[];
+    wtc[w].forEach((cnt,i)=>{for(let k=0;k<cnt;k++) pool.push(topics[i].id);});
+    return arrangePool(pool);
+  });
+}
+function arrangePool(pool){
+  const freq={};
+  pool.forEach(id=>freq[id]=(freq[id]||0)+1);
+  const res=[]; let last=-1,lc=0;
+  while(Object.values(freq).some(v=>v>0)){
+    const cands=Object.entries(freq).filter(([id,cnt])=>cnt>0&&(+id!==last||lc<2)).sort((a,b)=>b[1]-a[1]);
+    const pick=cands.length?cands:Object.entries(freq).filter(([,cnt])=>cnt>0).sort((a,b)=>b[1]-a[1]);
+    if(!pick.length) break;
+    const id=+pick[0][0]; res.push(id); freq[id]--; if(!freq[id]) delete freq[id];
+    lc=id===last?lc+1:1; last=id;
+  }
+  return res;
+}
+const schedule=buildSchedule();
+const aulaMap={};
+const _c=new Array(11).fill(0);
+for(let w=0;w<NUM_WEEKS;w++){
+  schedule[w].forEach((tid,idx)=>{
+    _c[tid]++;
+    aulaMap[`w${w}_d${Math.floor(idx/4)}_a${idx%4}`]={tid,seqNum:_c[tid]};
+  });
+}
+
+// ─── State ───────────────────────────────────────────────────────
+let checked={};
+let accessToken=null;
+let driveFileId=null;
+let saveTimer=null;
+const DRIVE_FILE_NAME='cronograma_concurso_progresso.json';
+const CLIENT_ID='852291793655-k1tgghrg0ko7218e2qh2mi8fed4bed60.apps.googleusercontent.com'; // placeholder — see instructions below
+
+// ─── Google OAuth (token model) ──────────────────────────────────
+let tokenClient=null;
+
+function startLogin(){
+  if(!tokenClient){
+    tokenClient=google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope:'https://www.googleapis.com/auth/drive.appdata',
+      callback: async (resp)=>{
+        if(resp.error){ setSyncStatus('error','Erro no login'); return; }
+        accessToken=resp.access_token;
+        setLoggedIn(true);
+        await loadFromDrive();
+      }
+    });
+  }
+  tokenClient.requestAccessToken();
+}
+
+function doLogout(){
+  if(accessToken) google.accounts.oauth2.revoke(accessToken,()=>{});
+  accessToken=null; driveFileId=null; checked={};
+  setLoggedIn(false);
+  updateHeader(); update();
+}
+
+function setLoggedIn(yes){
+  document.getElementById('btn-login').style.display=yes?'none':'';
+  document.getElementById('btn-logout').style.display=yes?'':'none';
+  document.getElementById('auth-label').textContent=yes
+    ?'Progresso sincronizado com o Google Drive.'
+    :'Conecte ao Google Drive para salvar seu progresso em qualquer dispositivo.';
+  setSyncStatus(yes?'saved':'idle', yes?'Conectado':'–');
+}
+
+function setSyncStatus(cls,txt){
+  const el=document.getElementById('sync-status');
+  el.className='sync-status '+cls; el.textContent=txt;
+}
+
+// ─── Drive appdata API ────────────────────────────────────────────
+async function driveReq(method,url,body){
+  const opts={method,headers:{Authorization:'Bearer '+accessToken}};
+  if(body){ opts.headers['Content-Type']='application/json'; opts.body=JSON.stringify(body); }
+  const r=await fetch(url,opts);
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function loadFromDrive(){
+  setSyncStatus('syncing','Carregando...');
+  try{
+    // find file in appDataFolder
+    const list=await driveReq('GET',
+      `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name='${DRIVE_FILE_NAME}'&fields=files(id,name)`);
+    if(list.files&&list.files.length>0){
+      driveFileId=list.files[0].id;
+      const r=await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`,
+        {headers:{Authorization:'Bearer '+accessToken}});
+      const data=await r.json();
+      checked=data||{};
+    }
+    setSyncStatus('saved','Sincronizado');
+    updateHeader(); update();
+  }catch(e){
+    setSyncStatus('error','Erro ao carregar');
+    console.error(e);
+  }
+}
+
+async function saveToDrive(){
+  if(!accessToken) return;
+  setSyncStatus('syncing','Salvando...');
+  try{
+    const blob=new Blob([JSON.stringify(checked)],{type:'application/json'});
+    if(!driveFileId){
+      // create
+      const meta=new Blob([JSON.stringify({name:DRIVE_FILE_NAME,parents:['appDataFolder']})],{type:'application/json'});
+      const form=new FormData();
+      form.append('metadata',meta); form.append('file',blob);
+      const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+        {method:'POST',headers:{Authorization:'Bearer '+accessToken},body:form});
+      const d=await r.json(); driveFileId=d.id;
+    } else {
+      // update
+      await fetch(`https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`,
+        {method:'PATCH',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify(checked)});
+    }
+    setSyncStatus('saved','Salvo ✓');
+  }catch(e){
+    setSyncStatus('error','Erro ao salvar');
+    console.error(e);
+  }
+}
+
+function scheduleSave(){
+  // debounce: save 1.5s after last interaction
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveToDrive, 1500);
+  // also persist locally as fallback
+  try{ localStorage.setItem('cronograma_v2_checked',JSON.stringify(checked)); }catch(e){}
+}
+
+// ─── UI ──────────────────────────────────────────────────────────
+function getStats(){
+  const td=new Array(11).fill(0); let tot=0;
+  Object.entries(checked).forEach(([k,v])=>{ if(v&&aulaMap[k]){ td[aulaMap[k].tid]++; tot++; } });
+  return {td,tot};
+}
+
+function updateHeader(){
+  const {td,tot}=getStats();
+  const rest=TOTAL-tot, pct=Math.round(tot/TOTAL*100);
+  document.getElementById('st-done').innerHTML=`${tot} <span>/ ${TOTAL}</span>`;
+  document.getElementById('st-rest').textContent=rest;
+  document.getElementById('st-pct').innerHTML=`${pct}<span>%</span>`;
+  document.getElementById('prog-lbl').textContent=`${tot} / ${TOTAL}`;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('topic-tbody').innerHTML=topics.map(t=>{
+    const c=colors[t.id-1],done=td[t.id],r=t.aulas-done,tp=Math.round(done/t.aulas*100);
+    return `<tr>
+      <td><span class="topic-badge" style="background:${c.bg};border-color:${c.border};color:${c.text}">T${t.id}</span></td>
+      <td style="font-weight:500">${done} <span style="color:#aaa;font-weight:400">/ ${t.aulas}</span></td>
+      <td style="color:${r===0?'#3B6D11':'#1a1a1a'}">${r}</td>
+      <td><div class="mini-bar"><div class="mini-fill" style="width:${tp}%;background:${c.bar}"></div></div></td>
+      <td><span class="done-tag ${r===0?'show':''}">Concluído</span></td>
+    </tr>`;
+  }).join('');
+}
+
+const days=['Seg','Ter','Qua','Qui','Sex'];
+function renderWeek(wIdx){
+  const seq=schedule[wIdx];
+  const dc=seq.filter((_,i)=>checked[`w${wIdx}_d${Math.floor(i/4)}_a${i%4}`]).length;
+  let html=`<div class="week-block">
+    <div class="week-title">Semana ${wIdx+1} <span class="week-sub">${dc}/${seq.length} assistidas</span></div>
+    <div class="grid"><div class="grid-header"></div>`;
+  for(let a=1;a<=4;a++) html+=`<div class="grid-header">Aula ${a}</div>`;
+  for(let d=0;d<5;d++){
+    html+=`<div class="day-label">${days[d]}</div>`;
+    for(let a=0;a<4;a++){
+      const idx=d*4+a,key=`w${wIdx}_d${d}_a${a}`;
+      if(idx<seq.length){
+        const tid=seq[idx],c=colors[tid-1],sn=aulaMap[key].seqNum,done=!!checked[key];
+        html+=`<div class="aula-cell ${done?'checked':''}" style="background:${c.bg};border-color:${c.border};color:${c.text}" data-key="${key}" onclick="toggleAula(this)">
+          T${tid}<span class="t-num">#${sn}</span>
+          <input type="checkbox" class="cb" ${done?'checked':''} onclick="event.stopPropagation();toggleAula(this.parentElement)">
+        </div>`;
+      } else html+=`<div class="empty-cell">—</div>`;
+    }
+  }
+  return html+'</div></div>';
+}
+function renderAll(){ let h=''; for(let w=0;w<NUM_WEEKS;w++) h+=renderWeek(w); return h; }
+
+window.toggleAula=function(el){
+  const key=el.dataset.key;
+  checked[key]=!checked[key];
+  el.classList.toggle('checked',checked[key]);
+  el.querySelector('.cb').checked=checked[key];
+  updateHeader();
+  const wb=el.closest('.week-block');
+  if(wb){
+    const sub=wb.querySelector('.week-sub');
+    if(sub) sub.textContent=`${wb.querySelectorAll('.aula-cell.checked').length}/${wb.querySelectorAll('.aula-cell').length} assistidas`;
+  }
+  scheduleSave();
+};
+
+document.getElementById('legend').innerHTML=topics.map(t=>{
+  const c=colors[t.id-1];
+  return `<div class="legend-item"><div class="legend-dot" style="background:${c.bg};border:1px solid ${c.border}"></div>Tópico ${t.id} (${t.aulas} aulas)</div>`;
+}).join('');
+
+const weekSel=document.getElementById('week-select');
+for(let w=1;w<=NUM_WEEKS;w++){
+  const o=document.createElement('option');
+  o.value=w; o.textContent='Semana '+w; weekSel.appendChild(o);
+}
+function update(){
+  const mode=document.getElementById('view-mode').value;
+  const wIdx=parseInt(weekSel.value)-1;
+  weekSel.style.display=mode==='week'?'':'none';
+  document.querySelector('.controls label:first-child').style.display=mode==='week'?'':'none';
+  document.getElementById('calendar-container').innerHTML=mode==='week'?renderWeek(wIdx):renderAll();
+}
+weekSel.addEventListener('change',update);
+document.getElementById('view-mode').addEventListener('change',update);
+
+// load local fallback while not logged in
+try{ checked=JSON.parse(localStorage.getItem('cronograma_v2_checked')||'{}'); }catch(e){}
+updateHeader();
+update();
+</script>
+</body>
+</html>
